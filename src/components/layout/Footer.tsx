@@ -71,9 +71,22 @@ export default function Footer() {
           <div>
             <h2 className={head}>{t('footer.contact')}</h2>
             <ul className="space-y-2.5 text-sm text-white/80">
-              {SITE.phone && <li>{SITE.phone}</li>}
-              {SITE.address && <li>{SITE.address}</li>}
+              {SITE.phone && (
+                <li>
+                  <a href={SITE.phoneHref || `tel:+91${SITE.phone}`} className={link}>
+                    {SITE.phone}
+                  </a>
+                </li>
+              )}
+              {SITE.address && <li className="leading-relaxed">{SITE.address}</li>}
               {!SITE.phone && !SITE.address && <li>{t('footer.tbd')}</li>}
+              {SITE.whatsappUrl && (
+                <li>
+                  <a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                    {t('cta.whatsapp')}
+                  </a>
+                </li>
+              )}
               <li>
                 <a href={SITE.instagramUrl} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex items-center gap-2`}>
                   <Instagram className="h-4 w-4" aria-hidden="true" /> {t('footer.instagram')}

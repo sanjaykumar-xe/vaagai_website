@@ -1,11 +1,12 @@
-// Central, editable store settings. Replace TBD values only with business-confirmed details.
+// Central, editable store settings.
 export const SITE = {
   name: 'Vaagai Metals Traders',
   instagramUrl: 'https://www.instagram.com/vaagai_metals_traders/',
-  whatsappUrl: null as string | null, // TBD: set to the official https://wa.me/<number> link
-  phone: null as string | null, // TBD
-  address: null as string | null, // TBD
-  logoSrc: '/brand/vaagai-logo-header.png', // place the cropped original logo here
+  whatsappUrl: 'https://wa.me/919489868596' as string | null,
+  phone: '9489868596' as string | null,
+  phoneHref: 'tel:+919489868596' as string | null,
+  address: '1/24, West Car Street, Old Bombay Stores Building, Shengottai – 627809' as string | null,
+  logoSrc: '/brand/vaagai-logo-header.png',
 }
 
 export const NAV = [
