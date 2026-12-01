@@ -195,23 +195,50 @@ function handleQueryError(error: { message?: string; code?: string } | null, fal
 
 /**
  * Fetch all active product categories ordered by `sort_order`.
+ * When a category has no explicit `image_path`, falls back to the primary image
+ * of the latest published product in that category.
  */
 export async function fetchActiveCategories(): Promise<StorefrontCategory[]> {
   try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, slug, name_en, name_ta, description_en, description_ta, image_path, sort_order')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
+    const [{ data, error }, { data: prodImgs }] = await Promise.all([
+      supabase
+        .from('categories')
+        .select('id, slug, name_en, name_ta, description_en, description_ta, image_path, sort_order')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('products')
+        .select('category_id, product_images(storage_path, is_primary, sort_order)')
+        .eq('status', 'published')
+        .not('category_id', 'is', null)
+        .order('created_at', { ascending: false }),
+    ])
 
     if (error) {
       handleQueryError(error, 'Unable to load product categories.')
     }
 
-    return ((data ?? []) as RawStorefrontCategoryRow[]).map((cat) => ({
-      ...cat,
-      image_url: resolveStoragePublicUrl(cat.image_path),
-    }))
+    const fallbackImageByCategory = new Map<string, string>()
+    for (const row of (prodImgs ?? []) as unknown as {
+      category_id: string | null
+      product_images: { storage_path: string; is_primary: boolean; sort_order: number }[] | null
+    }[]) {
+      if (!row.category_id || fallbackImageByCategory.has(row.category_id)) continue
+      const imgs = [...(row.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)
+      const primary = imgs.find((i) => i.is_primary) || imgs[0]
+      if (primary?.storage_path) {
+        fallbackImageByCategory.set(row.category_id, primary.storage_path)
+      }
+    }
+
+    return ((data ?? []) as RawStorefrontCategoryRow[]).map((cat) => {
+      const effectivePath = cat.image_path || fallbackImageByCategory.get(cat.id) || null
+      return {
+        ...cat,
+        image_path: effectivePath,
+        image_url: resolveStoragePublicUrl(effectivePath),
+      }
+    })
   } catch (err) {
     if (err instanceof StorefrontServiceError) throw err
     throw new StorefrontServiceError(
@@ -222,11 +249,13 @@ export async function fetchActiveCategories(): Promise<StorefrontCategory[]> {
 
 /**
  * Fetch published and featured products with category, gallery images, and active variants.
+ * If no products are explicitly marked `is_featured = true`, falls back to the latest
+ * published products so the storefront always showcases live inventory.
  */
 export async function fetchFeaturedProducts(limit = 8): Promise<StorefrontProduct[]> {
   try {
     const safeLimit = Math.max(1, Math.min(limit, MAX_PAGE_SIZE))
-    const { data, error } = await supabase
+    const { data: featuredData, error: featuredError } = await supabase
       .from('products')
       .select(PUBLIC_PRODUCT_SELECT)
       .eq('status', 'published')
@@ -234,11 +263,26 @@ export async function fetchFeaturedProducts(limit = 8): Promise<StorefrontProduc
       .order('created_at', { ascending: false })
       .limit(safeLimit)
 
-    if (error) {
-      handleQueryError(error, 'Unable to load featured products.')
+    if (featuredError) {
+      handleQueryError(featuredError, 'Unable to load featured products.')
     }
 
-    return ((data ?? []) as unknown as RawProductJoinRow[]).map(mapProductRow)
+    if (featuredData && featuredData.length > 0) {
+      return (featuredData as unknown as RawProductJoinRow[]).map(mapProductRow)
+    }
+
+    const { data: latestData, error: latestError } = await supabase
+      .from('products')
+      .select(PUBLIC_PRODUCT_SELECT)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit)
+
+    if (latestError) {
+      handleQueryError(latestError, 'Unable to load published products.')
+    }
+
+    return ((latestData ?? []) as unknown as RawProductJoinRow[]).map(mapProductRow)
   } catch (err) {
     if (err instanceof StorefrontServiceError) throw err
     throw new StorefrontServiceError(
