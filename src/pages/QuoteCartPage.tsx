@@ -5,8 +5,10 @@ import {
   AlertTriangle,
   ArrowRight,
   ImageIcon,
+  MessageCircle,
   Minus,
   Plus,
+  Share2,
   ShoppingBag,
   Trash2,
 } from 'lucide-react'
@@ -17,6 +19,13 @@ import {
   type QuoteCartRevalidationResult,
 } from '../services/storefront'
 import { formatPaiseToINR } from '../utils/formatters'
+import {
+  buildCartWhatsAppMessage,
+  buildCartWhatsAppUrl,
+  openWhatsAppUrl,
+  shareProductImagesNatively,
+} from '../utils/whatsapp'
+import { useToast } from '../components/common/Toast'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import BackToTop from '../components/common/BackToTop'
@@ -25,6 +34,7 @@ import Button from '../components/common/Button'
 export default function QuoteCartPage() {
   const { lang, t } = useLang()
   const navigate = useNavigate()
+  const notify = useToast()
   const { items, updateQuantity, removeItem, clearCart } = useQuoteCart()
 
   const [revalidated, setRevalidated] = useState<QuoteCartRevalidationResult>({
@@ -33,6 +43,10 @@ export default function QuoteCartPage() {
   })
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [customerName, setCustomerName] = useState('')
+  const [customerLocation, setCustomerLocation] = useState('')
+  const [isOpeningWa, setIsOpeningWa] = useState(false)
+  const [isSharingImages, setIsSharingImages] = useState(false)
 
   const verifyCart = useCallback(
     async (isActiveRef?: { current: boolean }) => {
@@ -77,6 +91,66 @@ export default function QuoteCartPage() {
   }
 
   const validUnits = revalidated.validLines.reduce((sum, l) => sum + l.cartItem.quantity, 0)
+
+  const cartImages = revalidated.validLines
+    .map(({ product, variant }) => {
+      const imgUrl =
+        product.primary_image?.public_url || product.images?.[0]?.public_url || ''
+      return imgUrl
+        ? {
+            url: imgUrl,
+            filenameBase: product.slug || variant?.variant_sku || product.sku || 'vaagai-product',
+          }
+        : null
+    })
+    .filter((item): item is { url: string; filenameBase: string } => item !== null)
+
+  const handleSendWhatsAppEnquiry = () => {
+    if (isOpeningWa || revalidated.validLines.length === 0) return
+    const url = buildCartWhatsAppUrl({
+      lines: revalidated.validLines,
+      lang,
+      customerName,
+      customerLocation,
+    })
+    if (!url) return
+    setIsOpeningWa(true)
+    notify(t('prod.openingWhatsapp'))
+    openWhatsAppUrl(url)
+    window.setTimeout(() => setIsOpeningWa(false), 800)
+  }
+
+  const handleShareCartImages = async () => {
+    if (isSharingImages || cartImages.length === 0) return
+    const message = buildCartWhatsAppMessage({
+      lines: revalidated.validLines,
+      lang,
+      customerName,
+      customerLocation,
+    })
+    if (!message) return
+
+    setIsSharingImages(true)
+    try {
+      const result = await shareProductImagesNatively({
+        title: t('quote.title'),
+        text: message,
+        images: cartImages,
+      })
+
+      if (result.outcome === 'shared') {
+        notify(
+          result.sharedFileCount > 1
+            ? t('quote.sharedWithImages')
+            : t('prod.sharedWithImage'),
+        )
+      } else if (result.outcome === 'fallback_unavailable' || result.outcome === 'fallback_error') {
+        notify(t('prod.shareImageUnsupported'))
+      }
+    } finally {
+      setIsSharingImages(false)
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory/40">
@@ -298,7 +372,74 @@ export default function QuoteCartPage() {
                       {t('quote.estimateNote')}
                     </p>
 
+                    <div className="space-y-2.5 border-t border-sand pt-3">
+                      <div>
+                        <label htmlFor="wa-customer-name" className="sr-only">
+                          {t('quote.whatsappOptionalName')}
+                        </label>
+                        <input
+                          id="wa-customer-name"
+                          type="text"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          placeholder={t('quote.whatsappOptionalName')}
+                          maxLength={80}
+                          className="w-full rounded-control border border-sand bg-ivory/30 px-3 py-2 text-xs text-charcoal placeholder:text-muted focus:border-burgundy focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="wa-customer-location" className="sr-only">
+                          {t('quote.whatsappOptionalLocation')}
+                        </label>
+                        <input
+                          id="wa-customer-location"
+                          type="text"
+                          value={customerLocation}
+                          onChange={(e) => setCustomerLocation(e.target.value)}
+                          placeholder={t('quote.whatsappOptionalLocation')}
+                          maxLength={100}
+                          className="w-full rounded-control border border-sand bg-ivory/30 px-3 py-2 text-xs text-charcoal placeholder:text-muted focus:border-burgundy focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={revalidated.validLines.length === 0 || isOpeningWa}
+                      onClick={handleSendWhatsAppEnquiry}
+                      className="inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2 rounded-control bg-[#15803D] px-5 py-2.5 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[#166534] focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {isOpeningWa ? t('prod.openingWhatsapp') : t('quote.sendWhatsapp')}
+                      </span>
+                    </button>
+
+                    <p className="text-[11px] text-muted text-center">
+                      {t('quote.whatsappNote')}
+                    </p>
+
+                    {cartImages.length > 0 && (
+                      <div className="space-y-1">
+                        <Button
+                          variant="secondary"
+                          disabled={isSharingImages}
+                          onClick={handleShareCartImages}
+                          className="w-full justify-center disabled:cursor-wait disabled:opacity-75"
+                        >
+                          <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isSharingImages ? t('prod.preparingShare') : t('quote.shareImages')}
+                          </span>
+                        </Button>
+                        <p className="text-[11px] text-muted text-center">
+                          {t('quote.shareImagesHint')}
+                        </p>
+                      </div>
+                    )}
+
                     <Button
+                      variant="secondary"
                       disabled={revalidated.validLines.length === 0}
                       onClick={() => navigate('/quote/request')}
                       className="w-full justify-center disabled:opacity-50"

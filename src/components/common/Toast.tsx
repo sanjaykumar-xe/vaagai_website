@@ -15,7 +15,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={notify}>
       {children}
-      <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
+      <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-[60] flex justify-center px-4">
         <AnimatePresence>
           {msg && (
             <motion.p
@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 4, transition: { duration: 0.14 } }}
               transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-              className="rounded-control bg-wine px-4 py-3 text-sm text-white shadow-lg"
+              className="max-w-md rounded-control bg-wine px-4 py-3 text-center text-sm text-white shadow-lg"
             >
               {msg}
             </motion.p>

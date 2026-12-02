@@ -64,8 +64,8 @@ export default function HeroSection() {
             {/* CTAs */}
             {shouldReduceMotion ? (
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button href="#categories">{t('hero.cta1')}</Button>
-                <Button href="#about" variant="secondary">{t('hero.cta2')}</Button>
+                <Button href="#categories" className="w-full sm:w-auto">{t('hero.cta1')}</Button>
+                <Button href="#about" variant="secondary" className="w-full sm:w-auto">{t('hero.cta2')}</Button>
               </div>
             ) : (
               <motion.div
@@ -74,8 +74,8 @@ export default function HeroSection() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.22, ease: EASING.default }}
               >
-                <div className="relative overflow-hidden rounded-control">
-                  <Button href="#categories">{t('hero.cta1')}</Button>
+                <div className="relative w-full sm:w-auto overflow-hidden rounded-control">
+                  <Button href="#categories" className="w-full sm:w-auto">{t('hero.cta1')}</Button>
                   {/* ShinyText single sweep ~1.1s after load */}
                   <motion.span
                     className="pointer-events-none absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
@@ -85,14 +85,14 @@ export default function HeroSection() {
                     aria-hidden="true"
                   />
                 </div>
-                <Button href="#about" variant="secondary">{t('hero.cta2')}</Button>
+                <Button href="#about" variant="secondary" className="w-full sm:w-auto">{t('hero.cta2')}</Button>
               </motion.div>
             )}
           </div>
         </div>
 
         {/* Right Column: Hero image extending to the right viewport edge */}
-        <div className="flex w-full items-center justify-end overflow-hidden pl-4 pr-0 sm:pl-6 lg:pl-0">
+        <div className="flex w-full items-center justify-center lg:justify-end overflow-hidden px-4 sm:px-6 lg:px-0">
           <div className="w-full">
             {shouldReduceMotion ? (
               <div className="w-full">

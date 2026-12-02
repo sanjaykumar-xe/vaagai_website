@@ -48,7 +48,7 @@ export default function InstagramSection() {
         </div>
       </Reveal>
 
-      <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 min-[360px]:grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
         {tiles.map((n, idx) => {
           const prod = galleryProducts[idx]
           const prodName = prod

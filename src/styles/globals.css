@@ -12,8 +12,8 @@ html[lang='ta'] {
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
-  body { @apply bg-ivory font-sans text-charcoal antialiased; line-height: 1.6; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body { @apply bg-ivory font-sans text-charcoal antialiased; line-height: 1.6; overflow-x: clip; }
   h1, h2, h3 { @apply font-display font-semibold text-burgundy; line-height: 1.2; }
   html[lang='ta'] body { line-height: 1.75; }
   html[lang='ta'] h1, html[lang='ta'] h2, html[lang='ta'] h3 { line-height: 1.4; }

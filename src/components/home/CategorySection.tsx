@@ -11,7 +11,7 @@ import Button from '../common/Button'
 
 function CategorySkeletonGrid() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" aria-busy="true" aria-label="Loading categories">
+    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" aria-busy="true" aria-label="Loading categories">
       {Array.from({ length: 8 }).map((_, idx) => (
         <div
           key={idx}
@@ -91,7 +91,7 @@ export default function CategorySection() {
           <p className="text-sm text-muted">{t('cat.empty')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {categories.map((c, i) => (
             <Reveal key={c.id} delay={Math.min(i * 0.07, 0.5)}>
               <CategoryCard

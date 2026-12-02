@@ -30,7 +30,7 @@ export default function BackToTop() {
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.96 }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className="fixed bottom-6 right-6 z-40 grid h-11 w-11 place-items-center rounded-full border border-sand bg-white text-burgundy shadow-md transition-colors hover:border-gold hover:bg-ivory focus-visible:outline-gold"
+          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:right-6 z-40 grid h-11 w-11 place-items-center rounded-full border border-sand bg-white text-burgundy shadow-md transition-colors hover:border-gold hover:bg-ivory focus-visible:outline-gold"
         >
           <ArrowUp className="h-5 w-5" aria-hidden="true" />
         </motion.button>

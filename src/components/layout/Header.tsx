@@ -27,7 +27,7 @@ function useActiveSection(isHome: boolean) {
   return active
 }
 
-const iconBtn = 'grid h-11 w-11 place-items-center rounded-control text-charcoal hover:bg-champagne/30'
+const iconBtn = 'grid h-10 w-10 sm:h-11 sm:w-11 place-items-center rounded-control text-charcoal hover:bg-champagne/30'
 
 export default function Header() {
   const { t } = useLang()
@@ -49,6 +49,12 @@ export default function Header() {
   useEffect(() => {
     return scrollY.on('change', (y) => setScrolled(y > 40))
   }, [scrollY])
+
+  // Close mobile menu and search bar on route changes
+  useEffect(() => {
+    setMenu(false)
+    setSearching(false)
+  }, [location.pathname, location.search, location.hash])
 
   const submitSearch = (e: FormEvent) => {
     e.preventDefault()
@@ -86,13 +92,13 @@ export default function Header() {
 
   return (
     <header className={`sticky top-0 z-40 border-b border-sand bg-white/95 backdrop-blur transition-shadow duration-200 ${scrolled ? 'shadow-sm' : ''}`}>
-      <div className={`mx-auto flex max-w-site items-center gap-4 px-4 sm:px-6 lg:px-8 transition-[height] duration-200 ease-out ${scrolled ? 'h-14 lg:h-[3.75rem]' : 'h-16 lg:h-[4.5rem]'}`}>
+      <div className={`mx-auto flex max-w-site items-center gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8 transition-[height] duration-200 ease-out ${scrolled ? 'h-14 lg:h-[3.75rem]' : 'h-16 lg:h-[4.5rem]'}`}>
         <Link
           to="/"
           aria-label="Vaagai Metals Traders"
           className={`shrink-0 origin-left transition-transform duration-200 ease-out ${scrolled ? 'scale-90' : 'scale-100'}`}
         >
-          <LogoImage className="h-10 lg:h-12" />
+          <LogoImage className="h-8 sm:h-10 lg:h-12" />
         </Link>
 
         <nav aria-label="Main" className="ml-6 hidden flex-1 lg:block">
@@ -170,6 +176,7 @@ export default function Header() {
             className={`${iconBtn} lg:hidden`}
             aria-label={menu ? t('a11y.close') : t('a11y.menu')}
             aria-expanded={menu}
+            aria-controls="mobile-navigation-drawer"
             onClick={() => setMenu((m) => !m)}
           >
             {menu ? (
@@ -199,9 +206,9 @@ export default function Header() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('search.placeholder')}
-              className="min-h-[2.75rem] flex-1 rounded-control border border-sand bg-white px-4 text-base placeholder:text-muted focus:border-burgundy"
+              className="min-h-[2.75rem] min-w-0 flex-1 rounded-control border border-sand bg-white px-3 sm:px-4 text-base placeholder:text-muted focus:border-burgundy"
             />
-            <button type="submit" className="rounded-control bg-burgundy px-5 font-semibold text-white hover:bg-wine">
+            <button type="submit" className="shrink-0 rounded-control bg-burgundy px-4 sm:px-5 font-semibold text-white hover:bg-wine">
               {t('search.go')}
             </button>
           </div>

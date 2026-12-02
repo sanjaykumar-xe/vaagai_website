@@ -10,6 +10,7 @@ import {
   Minus,
   PhoneCall,
   Plus,
+  Share2,
   ShoppingBag,
 } from 'lucide-react'
 import { SITE } from '../data/site'
@@ -17,28 +18,34 @@ import { useLang } from '../i18n/LanguageContext'
 import { useQuoteCart } from '../context/QuoteCartContext'
 import { useToast } from '../components/common/Toast'
 import { fetchPublicCatalog, fetchPublicProductBySlug } from '../services/storefront'
-import type { StorefrontProduct, StorefrontVariant } from '../types/storefront'
+import type { StorefrontProduct } from '../types/storefront'
 import { LOW_STOCK_DEFAULT_THRESHOLD } from '../types/product'
 import { formatPaiseToINR } from '../utils/formatters'
+import {
+  buildSingleProductWhatsAppMessage,
+  buildSingleProductWhatsAppUrl,
+  getProductPublicUrl,
+  openWhatsAppUrl,
+  shareProductImagesNatively,
+} from '../utils/whatsapp'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import BackToTop from '../components/common/BackToTop'
 import ProductCard from '../components/common/ProductCard'
 import Button from '../components/common/Button'
 
-function buildWhatsAppEnquiryUrl(
-  baseWhatsappUrl: string,
-  product: StorefrontProduct,
-  selectedVariant: StorefrontVariant | null,
-): string {
-  const sku = selectedVariant?.variant_sku || product.sku
-  const variantLine =
-    selectedVariant && product.pricing_type === 'variant'
-      ? ` — Option: ${selectedVariant.variant_name_en}`
-      : ''
-  const message = `Hello Vaagai Metals Traders, I would like to enquire about "${product.name_en}" (SKU: ${sku}${variantLine}).`
-  const separator = baseWhatsappUrl.includes('?') ? '&' : '?'
-  return `${baseWhatsappUrl}${separator}text=${encodeURIComponent(message)}`
+const DEFAULT_OG_TITLE = 'Vaagai Metals Traders | Traditional Metalware & Kitchen Essentials'
+const DEFAULT_OG_DESC =
+  'Traditional brassware, pooja essentials, kitchen utensils and timeless metalware for your home.'
+
+function setMetaProperty(property: string, content: string) {
+  let el = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement | null
+  if (!el) {
+    el = document.createElement('meta')
+    el.setAttribute('property', property)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('content', content)
 }
 
 function DetailSkeleton() {
@@ -88,6 +95,8 @@ export default function ProductDetailPage() {
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [addedToQuote, setAddedToQuote] = useState(false)
+  const [isOpeningWa, setIsOpeningWa] = useState(false)
+  const [isSharingImage, setIsSharingImage] = useState(false)
 
   const loadProduct = useCallback(
     async (isActiveRef?: { current: boolean }) => {
@@ -189,6 +198,93 @@ export default function ProductDetailPage() {
     addItem(product.id, variantIdForCart, quantity)
     setAddedToQuote(true)
     notify(t('prod.addedToQuote'))
+  }
+
+  // Sync Open Graph metadata for link previews & social sharing
+  useEffect(() => {
+    if (!product) return
+    const ogTitle = `${product.name_en} | ${SITE.name}`
+    const ogDesc =
+      product.description_en?.trim() ||
+      `${product.name_en} from ${SITE.name}. Traditional metalware & pooja essentials.`
+    const ogUrl = getProductPublicUrl(product.slug)
+    const ogImage =
+      product.primary_image?.public_url || product.images[0]?.public_url || ''
+
+    document.title = ogTitle
+    setMetaProperty('og:title', ogTitle)
+    setMetaProperty('og:description', ogDesc)
+    setMetaProperty('og:url', ogUrl)
+    if (ogImage) {
+      setMetaProperty('og:image', ogImage)
+    }
+
+    return () => {
+      document.title = DEFAULT_OG_TITLE
+      setMetaProperty('og:title', DEFAULT_OG_TITLE)
+      setMetaProperty('og:description', DEFAULT_OG_DESC)
+      setMetaProperty('og:url', window.location.origin)
+    }
+  }, [product])
+
+  const buyNowWhatsappUrl = useMemo(() => {
+    if (!product) return null
+    return buildSingleProductWhatsAppUrl({
+      product,
+      variant: selectedVariant,
+      quantity,
+      lang,
+      mode: 'buy_now',
+      imageUrl: activeImage?.public_url || product.primary_image?.public_url || null,
+    })
+  }, [product, selectedVariant, quantity, lang, activeImage])
+
+  const productImageUrl =
+    activeImage?.public_url ||
+    product?.primary_image?.public_url ||
+    product?.images[0]?.public_url ||
+    ''
+
+  const handleBuyNowWhatsApp = () => {
+    if (!buyNowWhatsappUrl || isOpeningWa) return
+    setIsOpeningWa(true)
+    notify(t('prod.openingWhatsapp'))
+    openWhatsAppUrl(buyNowWhatsappUrl)
+    window.setTimeout(() => setIsOpeningWa(false), 800)
+  }
+
+  const handleShareProductImage = async () => {
+    if (!product || !productImageUrl || isSharingImage) return
+    setIsSharingImage(true)
+    try {
+      const message = buildSingleProductWhatsAppMessage({
+        product,
+        variant: selectedVariant,
+        quantity,
+        lang,
+        mode: 'buy_now',
+        imageUrl: productImageUrl,
+      })
+
+      const result = await shareProductImagesNatively({
+        title: primaryTitle || product.name_en,
+        text: message,
+        images: [
+          {
+            url: productImageUrl,
+            filenameBase: product.slug || activeSku || 'vaagai-product',
+          },
+        ],
+      })
+
+      if (result.outcome === 'shared') {
+        notify(t('prod.sharedWithImage'))
+      } else if (result.outcome === 'fallback_unavailable' || result.outcome === 'fallback_error') {
+        notify(t('prod.shareImageUnsupported'))
+      }
+    } finally {
+      setIsSharingImage(false)
+    }
   }
 
   const renderStockBadge = () => {
@@ -375,7 +471,7 @@ export default function ProductDetailPage() {
                   </>
                 )}
                 <span aria-hidden="true">/</span>
-                <span className="font-medium text-charcoal">{primaryTitle}</span>
+                <span className="font-medium text-charcoal break-words">{primaryTitle}</span>
               </nav>
 
               {/* Main 2-column Product Layout */}
@@ -555,21 +651,21 @@ export default function ProductDetailPage() {
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoal">
                       {t('prod.specs')}
                     </h2>
-                    <dl className="grid grid-cols-2 gap-y-2 text-xs sm:text-sm">
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs sm:text-sm">
                       <dt className="text-muted">{t('prod.sku')}</dt>
-                      <dd className="font-mono font-medium text-charcoal">{activeSku}</dd>
+                      <dd className="min-w-0 break-words font-mono font-medium text-charcoal">{activeSku}</dd>
 
                       {product.material && (
                         <>
                           <dt className="text-muted">{t('prod.material')}</dt>
-                          <dd className="font-medium text-charcoal">{product.material}</dd>
+                          <dd className="min-w-0 break-words font-medium text-charcoal">{product.material}</dd>
                         </>
                       )}
 
                       {product.category && (
                         <>
                           <dt className="text-muted">{t('prod.category')}</dt>
-                          <dd className="font-medium text-charcoal">
+                          <dd className="min-w-0 break-words font-medium text-charcoal">
                             {lang === 'ta' && product.category.name_ta
                               ? product.category.name_ta
                               : product.category.name_en}
@@ -580,7 +676,7 @@ export default function ProductDetailPage() {
                       {selectedVariant?.weight_grams && (
                         <>
                           <dt className="text-muted">{t('prod.weight')}</dt>
-                          <dd className="font-medium text-charcoal">
+                          <dd className="min-w-0 break-words font-medium text-charcoal">
                             {selectedVariant.weight_grams} g
                           </dd>
                         </>
@@ -591,7 +687,7 @@ export default function ProductDetailPage() {
                   {/* Quantity & Add to Quote / Direct Enquiry CTA */}
                   <div className="space-y-3 pt-2">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <div className="inline-flex items-center justify-between rounded-control border border-sand bg-white px-2 py-1 sm:w-36">
+                      <div className="inline-flex w-full items-center justify-between rounded-control border border-sand bg-white px-2 py-1 sm:w-36">
                         <span className="sr-only">{t('prod.qty')}</span>
                         <button
                           type="button"
@@ -647,17 +743,39 @@ export default function ProductDetailPage() {
                       </div>
                     )}
 
-                    {SITE.whatsappUrl ? (
-                      <Button
-                        variant="secondary"
-                        href={buildWhatsAppEnquiryUrl(SITE.whatsappUrl, product, selectedVariant)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full justify-center"
-                      >
-                        <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                        <span>{t('cta.whatsapp')}</span>
-                      </Button>
+                    {buyNowWhatsappUrl ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isOpeningWa}
+                          onClick={handleBuyNowWhatsApp}
+                          className="inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2 rounded-control bg-[#15803D] px-5 py-2.5 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[#166534] focus-visible:outline-gold disabled:cursor-wait disabled:opacity-75"
+                        >
+                          <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isOpeningWa ? t('prod.openingWhatsapp') : t('prod.buyNowWhatsapp')}
+                          </span>
+                        </button>
+
+                        {productImageUrl && (
+                          <div className="space-y-1">
+                            <Button
+                              variant="secondary"
+                              disabled={isSharingImage}
+                              onClick={handleShareProductImage}
+                              className="w-full justify-center disabled:cursor-wait disabled:opacity-75"
+                            >
+                              <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>
+                                {isSharingImage ? t('prod.preparingShare') : t('prod.shareImage')}
+                              </span>
+                            </Button>
+                            <p className="text-[11px] text-muted text-center">
+                              {t('prod.shareImageHint')}
+                            </p>
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <Button
                         variant="secondary"
@@ -683,7 +801,7 @@ export default function ProductDetailPage() {
                   <h2 id="related-title" className="section-title mb-6">
                     {t('prod.related')}
                   </h2>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                     {relatedProducts.map((rel) => (
                       <ProductCard
                         key={rel.id}

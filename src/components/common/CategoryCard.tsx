@@ -47,12 +47,12 @@ export default function CategoryCard({
           )}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-0.5 p-4">
-        <h3 className="text-[1.05rem]">{primaryName}</h3>
-        <p lang={lang === 'en' ? 'ta' : 'en'} className="text-sm text-muted">
+      <div className="flex flex-1 flex-col gap-0.5 p-3 sm:p-4">
+        <h3 className="text-[0.95rem] sm:text-[1.05rem] break-words">{primaryName}</h3>
+        <p lang={lang === 'en' ? 'ta' : 'en'} className="text-xs sm:text-sm text-muted break-words">
           {secondaryName}
         </p>
-        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-burgundy">
+        <span className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-burgundy">
           {t('cat.explore')}{' '}
           <ArrowRight
             className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"

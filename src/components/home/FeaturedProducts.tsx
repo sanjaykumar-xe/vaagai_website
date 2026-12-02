@@ -11,7 +11,7 @@ import Button from '../common/Button'
 
 function ProductSkeletonGrid() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" aria-busy="true" aria-label="Loading featured products">
+    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" aria-busy="true" aria-label="Loading featured products">
       {Array.from({ length: 4 }).map((_, idx) => (
         <div
           key={idx}
@@ -91,7 +91,7 @@ export default function FeaturedProducts() {
             <p className="text-sm text-muted">{t('feat.empty')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {products.map((p, i) => (
               <Reveal key={p.id} delay={Math.min(i * 0.07, 0.5)}>
                 <ProductCard
